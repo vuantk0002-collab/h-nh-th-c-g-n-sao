@@ -1,0 +1,2580 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hồ Sơ Sao Học Tập HKI - Hệ Thống Đánh Giá Tương Tác</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            tech: ['Orbitron', 'Inter', 'sans-serif']
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 4s ease-in-out infinite',
+            'star-pop': 'starPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-5px)' }
+            },
+            starPop: {
+              '0%': { transform: 'scale(0.4) rotate(-20deg)', opacity: '0' },
+              '100%': { transform: 'scale(1) rotate(0deg)', opacity: '1' }
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #040814;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(255, 215, 0, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: rgba(12, 22, 46, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(18, 32, 66, 0.76);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      transition: all 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.14);
+    }
+
+    /* Khung tự căn chỉnh vừa khung cho mọi ảnh ngoài và ảnh chụp minh chứng */
+    .auto-fit-frame {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(15, 27, 56, 0.92), rgba(4, 8, 20, 0.96));
+    }
+
+    .auto-fit-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      transition: transform 0.35s ease;
+    }
+
+    .auto-fit-frame.cover-mode img {
+      object-fit: cover;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(8, 16, 36, 0.8);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 240, 255, 0.65);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    }
+    .glow-gold {
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.38);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .glass-panel, .glass-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Vùng thông báo Toast -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-[92vw] sm:max-w-sm pointer-events-none"></div>
+
+  <!-- Hộp thoại Modal tùy chỉnh (Thay thế hoàn toàn alert/confirm) -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="modal-content" class="glass-panel rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 border border-cyan-400/40 relative"></div>
+  </div>
+
+  <!-- Khung chứa ứng dụng chính -->
+  <div id="app" class="flex-1 flex flex-col w-full max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5"></div>
+
+  <script id="app-engine">
+    /**
+     * ============================================================================
+     * 1. BỘ BIỂU TƯỢNG SVG NỘI TUYẾN (HOẠT ĐỘNG ĐỘC LẬP, KHÔNG PHỤ THUỘC CDN NGOÀI)
+     * ============================================================================
+     */
+    const SVG_ICONS = {
+      'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      'user': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      'play': '<polygon points="5 3 19 12 5 21 5 3"/>',
+      'library': '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+      'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      'file-down': '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/>',
+      'save': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+      'plus': '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+      'trash-2': '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+      'edit': '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+      'image': '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+      'music': '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+      'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+      'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
+      'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+      'trophy': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+      'award': '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
+      'table': '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/>',
+      'arrow-left': '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+      'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+      'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+      'x': '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+      'printer': '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+      'rotate-ccw': '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+      'sparkles': '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+      'camera': '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+      'check': '<polyline points="20 6 9 17 4 12"/>',
+      'book-open': '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+      'cloud-upload': '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>',
+      'copy': '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      'external-link': '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'
+    };
+
+    function icon(name, cls = 'w-4 h-4') {
+      const paths = SVG_ICONS[name] || SVG_ICONS['star'];
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls} shrink-0">${paths}</svg>`;
+    }
+
+    /**
+     * ============================================================================
+     * 2. DỮ LIỆU NỀN TẢNG CHUẨN THEO MA TRẬN "HỒ SƠ SAO HỌC TẬP HKI"
+     * ============================================================================
+     */
+    const STAR_TIERS = {
+      1: {
+        level: 1,
+        stars: 1,
+        starsEmoji: '⭐',
+        title: 'Sao Chuyên cần & Kỷ luật',
+        frequency: '1 sao/tuần/môn',
+        condition: 'Hoàn thành 100% bài tập về nhà đúng hạn, chuẩn bị đầy đủ sách vở, dụng cụ học tập và không vi phạm nội quy giờ học trong tuần.',
+        meaning: 'Rèn tính tự giác, kỷ luật và trách nhiệm tối thiểu của người học.',
+        badgeBg: 'from-emerald-500/25 to-teal-500/20',
+        borderColor: 'border-emerald-400/50',
+        textColor: 'text-emerald-300',
+        accentHex: '#10B981'
+      },
+      2: {
+        level: 2,
+        stars: 2,
+        starsEmoji: '⭐⭐',
+        title: 'Sao Bứt phá & Tiến bộ',
+        frequency: '2 sao/lần ghi nhận',
+        condition: 'Điểm kiểm tra thường xuyên hoặc kiểm tra giữa kì I tăng từ 1,0 điểm trở lên so với cột điểm liền trước, hoặc chủ động xung phong chữa bài, khắc phục lỗi sai cũ.',
+        meaning: 'Khích lệ tinh thần vượt khó, không nản lòng khi gặp môn học khó.',
+        badgeBg: 'from-violet-500/25 to-fuchsia-500/20',
+        borderColor: 'border-violet-400/50',
+        textColor: 'text-violet-300',
+        accentHex: '#8B5CF6'
+      },
+      3: {
+        level: 3,
+        stars: 3,
+        starsEmoji: '⭐⭐⭐',
+        title: 'Sao Chinh phục Mục tiêu HKI',
+        frequency: '3 sao/môn',
+        condition: 'Đạt hoặc vượt mức điểm trung bình môn Học kì I mà chính học sinh đã tự đăng ký cam kết từ đầu năm học.',
+        meaning: 'Bồi dưỡng năng lực tự lập kế hoạch và chịu trách nhiệm đến cùng với cam kết cá nhân.',
+        badgeBg: 'from-amber-500/25 to-orange-500/20',
+        borderColor: 'border-amber-400/60',
+        textColor: 'text-amber-300',
+        accentHex: '#F59E0B'
+      }
+    };
+
+    const DEFAULT_SUBJECTS = [
+      { id: 'toan', name: 'Toán', short: 'Toán', color: 'text-cyan-300' },
+      { id: 'nguvan', name: 'Ngữ văn', short: 'Ngữ văn', color: 'text-rose-300' },
+      { id: 'tienganh', name: 'Tiếng Anh', short: 'Tiếng Anh', color: 'text-sky-300' },
+      { id: 'khtn', name: 'Khoa học tự nhiên', short: 'KHTN', color: 'text-emerald-300' },
+      { id: 'lsdl', name: 'Lịch sử & Địa lí', short: 'Sử & Địa', color: 'text-amber-300' },
+      { id: 'tinhoc', name: 'Tin học', short: 'Tin học', color: 'text-indigo-300' },
+      { id: 'congnghe', name: 'Công nghệ', short: 'Công nghệ', color: 'text-teal-300' },
+      { id: 'gdcd', name: 'Giáo dục công dân', short: 'GDCD', color: 'text-fuchsia-300' },
+      { id: 'nghethuat', name: 'Nghệ thuật', short: 'Nghệ thuật', color: 'text-pink-300' },
+      { id: 'gdtc', name: 'Giáo dục thể chất', short: 'GDTC', color: 'text-lime-300' }
+    ];
+
+    const TEAMS_LIST = ['Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4'];
+
+    // Đã kết nối sẵn Web App URL của giáo viên với Google Sheet ID 1FyeQ0IwqLapc7C6YJjGewfoA8IPqTub-_T1RNI67L1Y
+    const DEFAULT_GOOGLE_SHEETS_CONFIG = {
+      enabled: true,
+      sheetId: '1FyeQ0IwqLapc7C6YJjGewfoA8IPqTub-_T1RNI67L1Y',
+      sheetName: 'kết quả',
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbxf4HxfWxw_ydl7FxxLKvCrGjQHi2miujjbAyouY-KpHeZhVdfgTiTuhDFnSZWGfVctrw/exec'
+    };
+
+    // Tự động cập nhật sang URL Web App mới nếu trình duyệt đang lưu bản triển khai cũ
+    try {
+      const OLD_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyjeQywnmw_HulXSSjjqPM9dkoKGL88nS-dKeXVslfvmreSlZ0zvvrNYfL1u3gYpEWQcA/exec';
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const val = localStorage.getItem(k);
+        if (val && val.indexOf(OLD_WEB_APP_URL) !== -1) {
+          localStorage.setItem(k, val.split(OLD_WEB_APP_URL).join(DEFAULT_GOOGLE_SHEETS_CONFIG.webAppUrl));
+        }
+      }
+    } catch (e) {}
+
+    /**
+     * ============================================================================
+     * 3. THƯ VIỆN CẤU HÌNH HỒ SƠ SAO MẪU CÓ SẴN
+     * ============================================================================
+     */
+    const BUILTIN_GAMES = [
+      {
+        id: 'game_hki_chuan_6a3',
+        title: 'Hồ Sơ Sao Học Tập HKI - Ma Trận 3 Cấp Độ (Lớp 6A3)',
+        defaultClass: '6A3',
+        description: 'Học sinh tự chọn môn học, tự đánh giá mức độ 1, 2 hoặc 3 sao theo tiêu chí, chụp ảnh minh chứng và hoàn thành hồ sơ sao học tập cá nhân HKI.',
+        requireEvidence: true,
+        tiers: JSON.parse(JSON.stringify(STAR_TIERS)),
+        googleSheets: JSON.parse(JSON.stringify(DEFAULT_GOOGLE_SHEETS_CONFIG)),
+        media: {
+          bannerUrl: '',
+          mascotUrl: '',
+          imageFit: 'contain',
+          bgmUrl: '',
+          correctSfxUrl: '',
+          winSfxUrl: ''
+        },
+        createdAt: '2026-11-26'
+      },
+      {
+        id: 'game_but_pha_giua_ki',
+        title: 'Hồ Sơ Sao Thi Đua Tuần & Bứt Phá HKI',
+        defaultClass: '6A3',
+        description: 'Ghi nhận sao chuyên cần hàng tuần, sao bứt phá điểm kiểm tra và minh chứng học tập cá nhân HKI.',
+        requireEvidence: false,
+        tiers: JSON.parse(JSON.stringify(STAR_TIERS)),
+        googleSheets: JSON.parse(JSON.stringify(DEFAULT_GOOGLE_SHEETS_CONFIG)),
+        media: {
+          bannerUrl: '',
+          mascotUrl: '',
+          imageFit: 'contain',
+          bgmUrl: '',
+          correctSfxUrl: '',
+          winSfxUrl: ''
+        },
+        createdAt: '2026-11-26'
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 4. CẤU HÌNH NHÚNG (DÙNG KHI XUẤT FILE HTML ĐỘC LẬP CHO HỌC SINH)
+     * ============================================================================
+     */
+    const EMBEDDED_STUDENT_CONFIG = null;
+
+    const STORAGE_KEY_LIBRARY = 'ho_so_sao_hki_library_v4';
+    const STORAGE_KEY_ACTIVE_ID = 'ho_so_sao_hki_active_id_v4';
+
+    function normalizeGameConfig(raw) {
+      const base = JSON.parse(JSON.stringify(BUILTIN_GAMES[0]));
+      if (!raw || typeof raw !== 'object') return base;
+      return {
+        ...base,
+        ...raw,
+        tiers: {
+          1: { ...base.tiers[1], ...(raw.tiers && raw.tiers[1] ? raw.tiers[1] : {}) },
+          2: { ...base.tiers[2], ...(raw.tiers && raw.tiers[2] ? raw.tiers[2] : {}) },
+          3: { ...base.tiers[3], ...(raw.tiers && raw.tiers[3] ? raw.tiers[3] : {}) }
+        },
+        googleSheets: {
+          ...DEFAULT_GOOGLE_SHEETS_CONFIG,
+          ...(raw.googleSheets || {})
+        },
+        media: {
+          ...base.media,
+          ...(raw.media || {})
+        }
+      };
+    }
+
+    function loadInitialLibrary() {
+      if (EMBEDDED_STUDENT_CONFIG) {
+        return [normalizeGameConfig(EMBEDDED_STUDENT_CONFIG)];
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_LIBRARY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map(normalizeGameConfig);
+          }
+        }
+      } catch (e) {}
+      return BUILTIN_GAMES.map(normalizeGameConfig);
+    }
+
+    const initialLib = loadInitialLibrary();
+
+    /**
+     * ============================================================================
+     * 5. TRẠNG THÁI ỨNG DỤNG TOÀN CỤC (STATE)
+     * ============================================================================
+     */
+    const state = {
+      isStudentStandalone: Boolean(EMBEDDED_STUDENT_CONFIG),
+      view: 'login', // 'login' | 'game' | 'summary' | 'teacher'
+      teacherTab: 'editor', // 'editor' | 'library' | 'sheets' | 'export'
+      soundEnabled: true,
+      library: initialLib,
+      activeGameId: EMBEDDED_STUDENT_CONFIG
+        ? EMBEDDED_STUDENT_CONFIG.id
+        : (localStorage.getItem(STORAGE_KEY_ACTIVE_ID) || initialLib[0].id),
+      draftGame: null,
+      student: {
+        fullName: '',
+        className: initialLib[0].defaultClass || '6A3',
+        team: 'Tổ 1'
+      },
+      // Quy trình 4 bước của học sinh
+      session: {
+        step: 1, // 1: Chọn môn | 2: Tự xem xét & chọn 1, 2, 3 sao | 3: Chụp minh chứng | 4: Hoàn thành
+        selectedSubjectId: null,
+        selectedStarLevel: null, // 1 | 2 | 3
+        evidenceImage: null,
+        evidenceNote: '',
+        completedRecords: [] // [{ subjectId, subjectName, starLevel, tierTitle, evidenceImage, evidenceNote, timestamp, syncStatus }]
+      },
+      camera: {
+        active: false,
+        stream: null,
+        facingMode: 'environment'
+      }
+    };
+
+    function getActiveGame() {
+      return state.library.find(g => g.id === state.activeGameId) || state.library[0];
+    }
+
+    function persistLibrary() {
+      if (state.isStudentStandalone) return;
+      try {
+        localStorage.setItem(STORAGE_KEY_LIBRARY, JSON.stringify(state.library));
+        localStorage.setItem(STORAGE_KEY_ACTIVE_ID, state.activeGameId);
+      } catch (e) {}
+    }
+
+    /**
+     * ============================================================================
+     * 6. HỆ THỐNG ÂM THANH & HIỆU ỨNG PHẢN HỒI
+     * ============================================================================
+     */
+    const audioEngine = {
+      bgmAudio: null,
+      ctx: null,
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playTone(freq, duration = 0.14, type = 'sine', delay = 0) {
+        if (!state.soundEnabled) return;
+        try {
+          this.ensureContext();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0.08, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {}
+      },
+      playSelect(customUrl) {
+        if (!state.soundEnabled) return;
+        if (customUrl) {
+          new Audio(customUrl).play().catch(() => {});
+          return;
+        }
+        this.playTone(587.33, 0.1, 'triangle', 0);
+        this.playTone(880, 0.16, 'triangle', 0.08);
+      },
+      playComplete(customUrl) {
+        if (!state.soundEnabled) return;
+        if (customUrl) {
+          new Audio(customUrl).play().catch(() => {});
+          return;
+        }
+        this.playTone(523.25, 0.12, 'triangle', 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.1);
+        this.playTone(783.99, 0.14, 'triangle', 0.2);
+        this.playTone(1046.5, 0.3, 'triangle', 0.3);
+      },
+      syncBgm(bgmUrl) {
+        if (this.bgmAudio) {
+          this.bgmAudio.pause();
+          this.bgmAudio = null;
+        }
+        if (state.soundEnabled && bgmUrl) {
+          this.bgmAudio = new Audio(bgmUrl);
+          this.bgmAudio.loop = true;
+          this.bgmAudio.volume = 0.28;
+          this.bgmAudio.play().catch(() => {});
+        }
+      }
+    };
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const game = getActiveGame();
+      audioEngine.syncBgm(game.media.bgmUrl);
+      render();
+    }
+
+    /**
+     * ============================================================================
+     * 7. TIỆN ÍCH GIAO DIỆN (TOAST, MODAL, ESCAPE HTML, THỜI GIAN)
+     * ============================================================================
+     */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatTimestampVN(dateObj) {
+      const d = dateObj || new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-400 text-rose-100',
+        warning: 'bg-amber-950/95 border-amber-400 text-amber-100',
+        info: 'bg-slate-900/95 border-cyan-400 text-cyan-100'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 260);
+      }, 3600);
+    }
+
+    function openModal(htmlContent) {
+      const overlay = document.getElementById('modal-overlay');
+      const content = document.getElementById('modal-content');
+      if (!overlay || !content) return;
+      content.innerHTML = htmlContent;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function openMatrixGuideModal() {
+      const game = getActiveGame();
+      const rowsHtml = [1, 2, 3].map(lvl => {
+        const t = game.tiers[lvl];
+        return `
+          <tr class="border-b border-slate-700/70">
+            <td class="p-3 align-top font-bold ${t.textColor}">
+              <div class="text-base mb-1">${t.starsEmoji}</div>
+              <div>${escapeHtml(t.title)}</div>
+              <div class="text-xs font-normal italic text-slate-400 mt-0.5">(${escapeHtml(t.frequency)})</div>
+            </td>
+            <td class="p-3 align-top text-slate-200 text-xs sm:text-sm leading-relaxed">${escapeHtml(t.condition)}</td>
+            <td class="p-3 align-top text-slate-300 text-xs sm:text-sm leading-relaxed">${escapeHtml(t.meaning)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-700">
+          <div class="flex items-center gap-2 text-cyan-300 font-bold text-base sm:text-lg">
+            ${icon('table', 'w-5 h-5')}
+            <span>Ma Trận Quy Đổi 3 Cấp Độ Sao Học Tập HKI</span>
+          </div>
+          <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+            ${icon('x', 'w-4 h-4')}
+          </button>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-700">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/90 text-cyan-300 text-xs uppercase tracking-wider border-b border-slate-700">
+                <th class="p-3 w-1/4">Loại Sao</th>
+                <th class="p-3 w-2/5">Điều kiện đạt được ở từng môn học</th>
+                <th class="p-3">Ý nghĩa giáo dục</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <div class="mt-4 flex justify-end">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer">
+            Đã Hiểu Tiêu Chí
+          </button>
+        </div>
+      `);
+    }
+
+    /**
+     * ============================================================================
+     * 8. CAMERA CHỤP MINH CHỨNG & NÉN ẢNH VỪA KHUNG
+     * ============================================================================
+     */
+    function compressImageDataUrl(dataUrl, maxDimension = 900, quality = 0.72) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDimension || h > maxDimension) {
+            if (w > h) {
+              h = Math.round((h * maxDimension) / w);
+              w = maxDimension;
+            } else {
+              w = Math.round((w * maxDimension) / h);
+              h = maxDimension;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function stopCameraStream() {
+      if (state.camera.stream) {
+        state.camera.stream.getTracks().forEach(track => track.stop());
+        state.camera.stream = null;
+      }
+      state.camera.active = false;
+    }
+
+    async function startLiveCamera() {
+      stopCameraStream();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy dùng nút Chọn / Chụp Ảnh Từ Máy.', 'warning');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: state.camera.facingMode },
+          audio: false
+        });
+        state.camera.stream = stream;
+        state.camera.active = true;
+        render();
+        setTimeout(() => {
+          const videoEl = document.getElementById('live-camera-video');
+          if (videoEl) {
+            videoEl.srcObject = stream;
+            videoEl.play().catch(() => {});
+          }
+        }, 60);
+      } catch (err) {
+        showToast('Không thể truy cập camera. Em hãy bấm nút "Chọn / Chụp Ảnh Từ Máy".', 'warning');
+      }
+    }
+
+    function switchCameraFacing() {
+      state.camera.facingMode = state.camera.facingMode === 'environment' ? 'user' : 'environment';
+      startLiveCamera();
+    }
+
+    async function captureFromLiveVideo() {
+      const videoEl = document.getElementById('live-camera-video');
+      if (!videoEl || !videoEl.videoWidth) {
+        showToast('Camera đang khởi động, vui lòng thử lại sau 1 giây.', 'warning');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = videoEl.videoWidth;
+      canvas.height = videoEl.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      const rawData = canvas.toDataURL('image/jpeg', 0.85);
+      const compressed = await compressImageDataUrl(rawData, 900, 0.72);
+      state.session.evidenceImage = compressed;
+      stopCameraStream();
+      audioEngine.playSelect();
+      showToast('Đã chụp ảnh minh chứng và tự động căn chỉnh vừa khung!', 'success');
+      render();
+    }
+
+    function handleEvidenceFileUpload(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const compressed = await compressImageDataUrl(e.target.result, 900, 0.72);
+        state.session.evidenceImage = compressed;
+        stopCameraStream();
+        audioEngine.playSelect();
+        showToast('Đã tải ảnh minh chứng thành công!', 'success');
+        render();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearEvidenceImage() {
+      state.session.evidenceImage = null;
+      render();
+    }
+
+    /**
+     * ============================================================================
+     * 9. ĐỒNG BỘ DỮ LIỆU TỰ ĐỘNG LÊN GOOGLE SHEETS ("kết quả" - CỘT A ĐẾN CỘT G)
+     * ============================================================================
+     */
+    function buildCleanAppsScript(gsConfig) {
+      const cfg = gsConfig || DEFAULT_GOOGLE_SHEETS_CONFIG;
+      return [
+        '// Cấu hình thông tin Google Sheets đích',
+        'var SHEET_ID = "' + (cfg.sheetId || '1FyeQ0IwqLapc7C6YJjGewfoA8IPqTub-_T1RNI67L1Y') + '";',
+        'var SHEET_NAME = "' + (cfg.sheetName || 'kết quả') + '";',
+        'var DRIVE_FOLDER_NAME = "MinhChung_HoSoSao_HKI";',
+        '',
+        'function doPost(e) {',
+        '  var lock = LockService.getScriptLock();',
+        '  lock.tryLock(15000);',
+        '  try {',
+        '    var rawBody = "{}";',
+        '    if (e && e.postData && e.postData.contents) {',
+        '      rawBody = e.postData.contents;',
+        '    } else if (e && e.parameter && e.parameter.data) {',
+        '      rawBody = e.parameter.data;',
+        '    }',
+        '    var data = JSON.parse(rawBody);',
+        '    var ss = SpreadsheetApp.openById(SHEET_ID);',
+        '    var sheet = ss.getSheetByName(SHEET_NAME);',
+        '    if (!sheet) {',
+        '      sheet = ss.insertSheet(SHEET_NAME);',
+        '    }',
+        '    if (sheet.getLastRow() === 0) {',
+        '      sheet.appendRow(["Họ và tên học sinh", "Tên lớp", "Tổ thi đua", "Môn", "Tổng sao cá nhân", "Minh chứng", "Thời gian"]);',
+        '      sheet.getRange(1, 1, 1, 7).setFontWeight("bold");',
+        '    }',
+        '    var evidenceValue = data.evidenceNote || data.evidence || "Đã hoàn thành tiêu chí";',
+        '    if (data.evidenceImage && typeof data.evidenceImage === "string" && data.evidenceImage.indexOf("data:image") === 0) {',
+        '      evidenceValue = saveEvidenceImageToDrive(data.evidenceImage, data.fullName || "HocSinh", data.subject || "MonHoc", data.evidenceNote || "");',
+        '    }',
+        '    var timestampValue = data.timestamp || Utilities.formatDate(new Date(), "GMT+7", "HH:mm:ss dd/MM/yyyy");',
+        '    sheet.appendRow([',
+        '      data.fullName || "",',
+        '      data.className || "",',
+        '      data.team || "",',
+        '      data.subject || "",',
+        '      data.totalStars || 0,',
+        '      evidenceValue,',
+        '      timestampValue',
+        '    ]);',
+        '    return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);',
+        '  } catch (err) {',
+        '    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);',
+        '  } finally {',
+        '    lock.releaseLock();',
+        '  }',
+        '}',
+        '',
+        'function saveEvidenceImageToDrive(base64DataUrl, studentName, subjectName, noteText) {',
+        '  try {',
+        '    if (!base64DataUrl || base64DataUrl.indexOf(",") === -1) return "[Ảnh minh chứng] " + (noteText || "Đã chụp ảnh");',
+        '    var parts = base64DataUrl.split(",");',
+        '    var mimeMatch = parts[0].match(/:(.*?);/);',
+        '    var mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";',
+        '    var decodedBytes = Utilities.base64Decode(parts[1]);',
+        '    var blob = Utilities.newBlob(decodedBytes, mimeType, studentName + "_" + subjectName + "_" + Date.now() + ".jpg");',
+        '    var folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);',
+        '    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(DRIVE_FOLDER_NAME);',
+        '    var file = folder.createFile(blob);',
+        '    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);',
+        '    var fileUrl = file.getUrl();',
+        '    return noteText ? (fileUrl + " (" + noteText + ")") : fileUrl;',
+        '  } catch (e) {',
+        '    return "[Ảnh minh chứng] " + (noteText || "Đã chụp ảnh");',
+        '  }',
+        '}',
+        '',
+        'function doGet(e) {',
+        '  return ContentService.createTextOutput("Kết nối Google Sheets đang hoạt động!").setMimeType(ContentService.MimeType.TEXT);',
+        '}'
+      ].join('\n');
+    }
+
+    function copyAppsScriptFromBox() {
+      const box = document.getElementById('apps-script-code-box');
+      if (!box) return;
+      box.focus();
+      box.select();
+      box.setSelectionRange(0, box.value.length);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.value)
+          .then(() => showToast('Đã sao chép mã Google Apps Script!', 'success'))
+          .catch(() => {
+            document.execCommand('copy');
+            showToast('Đã sao chép mã Google Apps Script!', 'success');
+          });
+      } else {
+        document.execCommand('copy');
+        showToast('Đã sao chép mã Google Apps Script!', 'success');
+      }
+    }
+
+    async function syncRecordToGoogleSheets(record) {
+      const game = getActiveGame();
+      const gs = game.googleSheets || DEFAULT_GOOGLE_SHEETS_CONFIG;
+      if (!gs.webAppUrl || !gs.webAppUrl.trim()) {
+        record.syncStatus = 'no_url';
+        render();
+        return;
+      }
+
+      record.syncStatus = 'sending';
+      render();
+
+      const totalPersonalStars = state.session.completedRecords.reduce((sum, r) => sum + r.starLevel, 0);
+      const evidenceSummary = record.evidenceNote
+        ? `${record.tierTitle} (${record.starLevel} sao) - ${record.evidenceNote}`
+        : `${record.tierTitle} (${record.starLevel} sao)`;
+
+      // Đúng thứ tự 7 cột A -> G
+      const payload = {
+        sheetId: gs.sheetId,
+        sheetName: gs.sheetName,
+        fullName: state.student.fullName,
+        className: state.student.className,
+        team: state.student.team || '',
+        subject: record.subjectName,
+        totalStars: totalPersonalStars,
+        starLevel: record.starLevel,
+        evidenceNote: evidenceSummary,
+        evidenceImage: record.evidenceImage || '',
+        timestamp: record.timestamp
+      };
+
+      try {
+        await fetch(gs.webAppUrl.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        record.syncStatus = 'sent';
+        showToast(`Đã gửi kết quả môn ${record.subjectName} lên Google Sheets ("${gs.sheetName}")!`, 'success');
+      } catch (err) {
+        record.syncStatus = 'error';
+        showToast('Không thể gửi lên Google Sheets. Em có thể bấm "Gửi Lại Ngay" hoặc tải file CSV.', 'error');
+      }
+      render();
+    }
+
+    function retrySyncRecord(subjectId) {
+      const rec = state.session.completedRecords.find(r => r.subjectId === subjectId);
+      if (rec) syncRecordToGoogleSheets(rec);
+    }
+
+    function retrySyncAllRecords() {
+      if (state.session.completedRecords.length === 0) {
+        showToast('Chưa có môn học nào hoàn thành để đồng bộ.', 'warning');
+        return;
+      }
+      state.session.completedRecords.forEach(rec => syncRecordToGoogleSheets(rec));
+    }
+
+    function openQuickSheetsSetup() {
+      const game = getActiveGame();
+      const gs = game.googleSheets || DEFAULT_GOOGLE_SHEETS_CONFIG;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-700">
+          <div class="flex items-center gap-2 text-emerald-300 font-bold text-base">
+            ${icon('cloud-upload', 'w-5 h-5')}
+            <span>Trạng Thái Kết Nối Google Sheets ("${escapeHtml(gs.sheetName)}")</span>
+          </div>
+          <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 cursor-pointer">
+            ${icon('x', 'w-4 h-4')}
+          </button>
+        </div>
+        <div class="space-y-3 text-xs sm:text-sm text-slate-200">
+          <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200">
+            ✓ Hệ thống đã kết nối tự động với Sheet ID: <code class="font-mono text-cyan-300">${escapeHtml(gs.sheetId)}</code> (Trang tính: <strong>${escapeHtml(gs.sheetName)}</strong>).
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">URL Web App Google Apps Script (/exec):</label>
+            <input id="quick-gs-url" type="url" value="${escapeHtml(gs.webAppUrl)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+          </div>
+        </div>
+        <div class="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Đóng</button>
+          <button type="button" onclick="saveQuickSheetsUrl()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">Lưu Cấu Hình</button>
+        </div>
+      `);
+    }
+
+    function saveQuickSheetsUrl() {
+      const input = document.getElementById('quick-gs-url');
+      if (!input) return;
+      const game = getActiveGame();
+      game.googleSheets.webAppUrl = input.value.trim();
+      persistLibrary();
+      closeModal();
+      showToast('Đã lưu đường dẫn kết nối Google Sheets!', 'success');
+      render();
+    }
+
+    function downloadResultsCSV() {
+      const rows = [
+        ['Họ và tên học sinh', 'Tên lớp', 'Tổ thi đua', 'Môn', 'Tổng sao cá nhân', 'Minh chứng', 'Thời gian']
+      ];
+      let runningTotal = 0;
+      state.session.completedRecords.forEach(rec => {
+        runningTotal += rec.starLevel;
+        const ev = rec.evidenceNote
+          ? `${rec.tierTitle} (${rec.starLevel} sao) - ${rec.evidenceNote}`
+          : `${rec.tierTitle} (${rec.starLevel} sao)`;
+        rows.push([
+          state.student.fullName,
+          state.student.className,
+          state.student.team || '',
+          rec.subjectName,
+          runningTotal,
+          ev,
+          rec.timestamp
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HoSoSaoHKI_${state.student.fullName || 'HocSinh'}_${state.student.className || 'Lop'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã tải tệp CSV kết quả chuẩn cột A → G!', 'success');
+    }
+
+    /**
+     * ============================================================================
+     * 10. ĐIỀU HƯỚNG QUY TRÌNH 4 BƯỚC CỦA HỌC SINH
+     * ============================================================================
+     */
+    function handleStudentLogin(event) {
+      if (event) event.preventDefault();
+      const nameInput = document.getElementById('login-fullname');
+      const classInput = document.getElementById('login-classname');
+      const teamInput = document.getElementById('login-team');
+
+      const fullName = nameInput ? nameInput.value.trim() : '';
+      const className = classInput ? classInput.value.trim() : '';
+      const team = teamInput ? teamInput.value : 'Tổ 1';
+
+      if (!fullName) {
+        showToast('Em vui lòng nhập Họ và tên trước khi bắt đầu!', 'warning');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      if (!className) {
+        showToast('Em vui lòng nhập Tên lớp (ví dụ: 6A3)!', 'warning');
+        if (classInput) classInput.focus();
+        return;
+      }
+
+      state.student.fullName = fullName;
+      state.student.className = className;
+      state.student.team = team;
+      state.session.step = 1;
+      state.session.selectedSubjectId = null;
+      state.session.selectedStarLevel = null;
+      state.session.evidenceImage = null;
+      state.session.evidenceNote = '';
+      state.view = 'game';
+
+      const game = getActiveGame();
+      audioEngine.playSelect(game.media.correctSfxUrl);
+      audioEngine.syncBgm(game.media.bgmUrl);
+      render();
+    }
+
+    function selectSubjectStep1(subjectId) {
+      const sub = DEFAULT_SUBJECTS.find(s => s.id === subjectId);
+      if (!sub) return;
+      state.session.selectedSubjectId = subjectId;
+
+      // Nếu môn này đã từng đánh giá, nạp lại dữ liệu cũ để học sinh dễ chỉnh sửa
+      const existing = state.session.completedRecords.find(r => r.subjectId === subjectId);
+      if (existing) {
+        state.session.selectedStarLevel = existing.starLevel;
+        state.session.evidenceImage = existing.evidenceImage;
+        state.session.evidenceNote = existing.evidenceNote;
+      } else {
+        state.session.selectedStarLevel = null;
+        state.session.evidenceImage = null;
+        state.session.evidenceNote = '';
+      }
+
+      state.session.step = 2;
+      audioEngine.playSelect(getActiveGame().media.correctSfxUrl);
+      render();
+    }
+
+    function selectStarLevelStep2(level) {
+      state.session.selectedStarLevel = Number(level);
+      audioEngine.playSelect(getActiveGame().media.correctSfxUrl);
+      render();
+    }
+
+    function goToStep3Evidence() {
+      if (!state.session.selectedStarLevel) {
+        showToast('Em hãy nhấp chọn mức độ 1 sao, 2 sao hoặc 3 sao ở Bước 2 trước nhé!', 'warning');
+        return;
+      }
+      state.session.step = 3;
+      audioEngine.playSelect(getActiveGame().media.correctSfxUrl);
+      render();
+    }
+
+    function updateEvidenceNote(val) {
+      state.session.evidenceNote = val;
+    }
+
+    function completeStep4Assessment() {
+      const game = getActiveGame();
+      const sub = DEFAULT_SUBJECTS.find(s => s.id === state.session.selectedSubjectId);
+      const lvl = state.session.selectedStarLevel;
+
+      if (!sub || !lvl) {
+        showToast('Thiếu thông tin môn học hoặc mức sao đánh giá.', 'error');
+        return;
+      }
+
+      if (game.requireEvidence && !state.session.evidenceImage) {
+        showToast('Giáo viên yêu cầu chụp hoặc tải ảnh minh chứng trước khi hoàn thành!', 'warning');
+        return;
+      }
+
+      stopCameraStream();
+      const tier = game.tiers[lvl];
+      const timestamp = formatTimestampVN(new Date());
+
+      const oldIdx = state.session.completedRecords.findIndex(r => r.subjectId === sub.id);
+      if (oldIdx !== -1) {
+        state.session.completedRecords.splice(oldIdx, 1);
+      }
+
+      const newRecord = {
+        subjectId: sub.id,
+        subjectName: sub.name,
+        starLevel: lvl,
+        tierTitle: tier.title,
+        evidenceImage: state.session.evidenceImage,
+        evidenceNote: state.session.evidenceNote.trim(),
+        timestamp: timestamp,
+        syncStatus: 'pending'
+      };
+
+      state.session.completedRecords.push(newRecord);
+      state.session.step = 4;
+
+      audioEngine.playComplete(game.media.winSfxUrl);
+      render();
+
+      // Tự động gửi dữ liệu về Google Sheets ("kết quả") ngay khi hoàn thành Bước 4
+      syncRecordToGoogleSheets(newRecord);
+    }
+
+    function evaluateAnotherSubject() {
+      stopCameraStream();
+      state.session.step = 1;
+      state.session.selectedSubjectId = null;
+      state.session.selectedStarLevel = null;
+      state.session.evidenceImage = null;
+      state.session.evidenceNote = '';
+      render();
+    }
+
+    function switchToSummaryView() {
+      stopCameraStream();
+      state.view = 'summary';
+      render();
+    }
+
+    function logoutToLogin() {
+      stopCameraStream();
+      state.view = 'login';
+      render();
+    }
+
+    /**
+     * ============================================================================
+     * 11. CÁC CHỨC NĂNG GIAO DIỆN GIÁO VIÊN QUẢN TRỊ & XUẤT FILE HTML HỌC SINH
+     * ============================================================================
+     */
+    function enterTeacherAdmin() {
+      if (state.isStudentStandalone) return;
+      stopCameraStream();
+      state.draftGame = normalizeGameConfig(getActiveGame());
+      state.view = 'teacher';
+      render();
+    }
+
+    function exitTeacherAdmin() {
+      state.view = state.student.fullName ? 'game' : 'login';
+      render();
+    }
+
+    function setTeacherTab(tabId) {
+      readDraftInputsFromDOM();
+      state.teacherTab = tabId;
+      render();
+    }
+
+    function readDraftInputsFromDOM() {
+      if (!state.draftGame) return;
+      const d = state.draftGame;
+
+      const titleEl = document.getElementById('cfg-title');
+      if (titleEl) {
+        d.title = titleEl.value.trim() || d.title;
+        d.defaultClass = (document.getElementById('cfg-class')?.value || d.defaultClass).trim();
+        d.description = (document.getElementById('cfg-desc')?.value || '').trim();
+        d.requireEvidence = Boolean(document.getElementById('cfg-require-evidence')?.checked);
+        d.media.imageFit = document.getElementById('cfg-image-fit')?.value || 'contain';
+        d.media.bannerUrl = (document.getElementById('cfg-banner-url')?.value || '').trim();
+        d.media.mascotUrl = (document.getElementById('cfg-mascot-url')?.value || '').trim();
+        d.media.bgmUrl = (document.getElementById('cfg-bgm-url')?.value || '').trim();
+        d.media.correctSfxUrl = (document.getElementById('cfg-sfx-select')?.value || '').trim();
+        d.media.winSfxUrl = (document.getElementById('cfg-sfx-win')?.value || '').trim();
+
+        [1, 2, 3].forEach(lvl => {
+          const tTitle = document.getElementById(`cfg-tier-${lvl}-title`);
+          if (tTitle) {
+            d.tiers[lvl].title = tTitle.value.trim() || d.tiers[lvl].title;
+            d.tiers[lvl].frequency = document.getElementById(`cfg-tier-${lvl}-freq`)?.value.trim() || d.tiers[lvl].frequency;
+            d.tiers[lvl].condition = document.getElementById(`cfg-tier-${lvl}-cond`)?.value.trim() || d.tiers[lvl].condition;
+            d.tiers[lvl].meaning = document.getElementById(`cfg-tier-${lvl}-mean`)?.value.trim() || d.tiers[lvl].meaning;
+          }
+        });
+      }
+
+      const gsUrlEl = document.getElementById('gs-webapp-url');
+      if (gsUrlEl) {
+        d.googleSheets.sheetId = (document.getElementById('gs-sheet-id')?.value || d.googleSheets.sheetId).trim();
+        d.googleSheets.sheetName = (document.getElementById('gs-sheet-name')?.value || d.googleSheets.sheetName).trim();
+        d.googleSheets.webAppUrl = gsUrlEl.value.trim();
+      }
+    }
+
+    function saveDraftToLibrary(saveAsCopy = false) {
+      readDraftInputsFromDOM();
+      const copyObj = normalizeGameConfig(state.draftGame);
+      if (saveAsCopy) {
+        copyObj.id = 'game_' + Date.now();
+        copyObj.title = copyObj.title + ' (Bản sao)';
+        copyObj.createdAt = new Date().toISOString().slice(0, 10);
+        state.library.unshift(copyObj);
+        state.activeGameId = copyObj.id;
+        state.draftGame = normalizeGameConfig(copyObj);
+        showToast('Đã lưu thành bộ game mới trong Thư viện!', 'success');
+      } else {
+        const idx = state.library.findIndex(g => g.id === copyObj.id);
+        if (idx !== -1) {
+          state.library[idx] = copyObj;
+        } else {
+          state.library.unshift(copyObj);
+        }
+        state.activeGameId = copyObj.id;
+        showToast('Đã lưu cấu hình Hồ Sơ Sao vào Thư viện!', 'success');
+      }
+      persistLibrary();
+      render();
+    }
+
+    function createNewBlankGameInDraft() {
+      const fresh = normalizeGameConfig(BUILTIN_GAMES[0]);
+      fresh.id = 'game_' + Date.now();
+      fresh.title = 'Hồ Sơ Sao Học Tập HKI - Bộ Mới';
+      fresh.createdAt = new Date().toISOString().slice(0, 10);
+      state.draftGame = fresh;
+      state.teacherTab = 'editor';
+      render();
+      showToast('Đã khởi tạo biểu mẫu mới. Hãy chỉnh sửa và nhấn Lưu Vào Thư Viện!', 'info');
+    }
+
+    function selectGameFromLibrary(gameId, openEditor = false) {
+      const found = state.library.find(g => g.id === gameId);
+      if (!found) return;
+      state.activeGameId = found.id;
+      state.draftGame = normalizeGameConfig(found);
+      state.student.className = found.defaultClass || state.student.className;
+      persistLibrary();
+      if (openEditor) {
+        state.teacherTab = 'editor';
+      }
+      showToast(`Đã kích hoạt: ${found.title}`, 'success');
+      render();
+    }
+
+    function deleteGameFromLibrary(gameId) {
+      if (state.library.length <= 1) {
+        showToast('Cần giữ lại ít nhất 1 bộ Hồ Sơ Sao trong thư viện.', 'warning');
+        return;
+      }
+      state.library = state.library.filter(g => g.id !== gameId);
+      if (state.activeGameId === gameId) {
+        state.activeGameId = state.library[0].id;
+        state.draftGame = normalizeGameConfig(state.library[0]);
+      }
+      persistLibrary();
+      showToast('Đã xóa bộ game khỏi thư viện.', 'info');
+      render();
+    }
+
+    async function testGoogleSheetsConnection() {
+      readDraftInputsFromDOM();
+      saveDraftToLibrary(false);
+      const gs = state.draftGame.googleSheets;
+      if (!gs.webAppUrl) {
+        showToast('Vui lòng nhập URL Web App Google Apps Script (/exec).', 'warning');
+        return;
+      }
+      const samplePayload = {
+        sheetId: gs.sheetId,
+        sheetName: gs.sheetName,
+        fullName: 'Nguyễn Văn Mẫu (Kiểm Tra)',
+        className: state.draftGame.defaultClass || '6A3',
+        team: 'Tổ 1',
+        subject: 'Toán',
+        totalStars: 3,
+        starLevel: 3,
+        evidenceNote: 'Dữ liệu kiểm tra kết nối từ Hồ Sơ Sao Học Tập HKI',
+        evidenceImage: '',
+        timestamp: formatTimestampVN(new Date())
+      };
+      try {
+        await fetch(gs.webAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(samplePayload)
+        });
+        showToast(`Đã gửi dòng kiểm tra tới trang tính "${gs.sheetName}"! Hãy mở Google Sheet để kiểm tra cột A → G.`, 'success');
+      } catch (err) {
+        showToast('Lỗi gửi kiểm tra. Thầy/Cô vui lòng kiểm tra lại đường dẫn Web App.', 'error');
+      }
+    }
+
+    function exportStandaloneStudentHTML(gameId) {
+      if (state.view === 'teacher' && state.teacherTab === 'editor') {
+        readDraftInputsFromDOM();
+      }
+      const targetGame = normalizeGameConfig(
+        state.library.find(g => g.id === gameId) || getActiveGame()
+      );
+      const serializedConfig = JSON.stringify(targetGame).replace(/<\/script>/gi, '<\\/script>');
+      const fullDocHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(
+        'const EMBEDDED_STUDENT_CONFIG = null;',
+        `const EMBEDDED_STUDENT_CONFIG = ${serializedConfig};`
+      );
+
+      const blob = new Blob([fullDocHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeSlug = (targetGame.title || 'HoSoSaoHKI')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+      a.href = url;
+      a.download = `${safeSlug || 'HoSoSaoHKI'}_HocSinh.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file HTML độc lập dành riêng cho học sinh!', 'success');
+    }
+
+    /**
+     * ============================================================================
+     * 12. CÁC THÀNH PHẦN GIAO DIỆN (VIEWS)
+     * ============================================================================
+     */
+    function renderHeaderBar() {
+      const game = getActiveGame();
+      const gs = game.googleSheets || DEFAULT_GOOGLE_SHEETS_CONFIG;
+      const isConnected = Boolean(gs.webAppUrl && gs.webAppUrl.trim());
+
+      return `
+        <header class="glass-panel rounded-2xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-500 text-slate-950 flex items-center justify-center shadow-lg glow-gold shrink-0">
+              ${icon('star', 'w-6 h-6 fill-slate-950')}
+            </div>
+            <div class="min-w-0">
+              <h1 class="font-tech font-extrabold text-sm sm:text-lg text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-amber-300 truncate">
+                ${escapeHtml(game.title)}
+              </h1>
+              <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+                Hệ Thống Đánh Giá 3 Cấp Độ Trách Nhiệm • 10 Môn Học HKI
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onclick="openMatrixGuideModal()"
+              class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/35 text-cyan-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+            >
+              ${icon('table', 'w-4 h-4')}
+              <span class="hidden sm:inline">Bảng Tiêu Chí Sao</span>
+              <span class="sm:hidden">Tiêu Chí</span>
+            </button>
+
+            ${!state.isStudentStandalone ? `
+              <button
+                type="button"
+                onclick="openQuickSheetsSetup()"
+                class="px-3 py-2 rounded-xl ${
+                  isConnected
+                    ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                    : 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                } border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              >
+                ${icon('cloud-upload', 'w-4 h-4')}
+                <span class="hidden md:inline">${isConnected ? 'Đã Kết Nối Google Sheets' : 'Kết Nối Google Sheets'}</span>
+              </button>
+
+              ${state.view === 'teacher' ? `
+                <button
+                  type="button"
+                  onclick="exitTeacherAdmin()"
+                  class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-md transition cursor-pointer"
+                >
+                  ${icon('play', 'w-4 h-4')}
+                  <span>Vào Giao Diện Học Sinh</span>
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  onclick="enterTeacherAdmin()"
+                  class="px-3.5 py-2 rounded-xl bg-violet-600/85 hover:bg-violet-500 border border-violet-400/50 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition cursor-pointer"
+                >
+                  ${icon('shield', 'w-4 h-4')}
+                  <span>Giáo Viên Quản Trị</span>
+                </button>
+              `}
+            ` : ''}
+
+            <button
+              type="button"
+              onclick="toggleSound()"
+              title="${state.soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}"
+              class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition cursor-pointer"
+            >
+              ${state.soundEnabled ? icon('volume-2', 'w-4 h-4 text-cyan-300') : icon('volume-x', 'w-4 h-4 text-slate-400')}
+            </button>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderLoginView() {
+      const game = getActiveGame();
+      const fitClass = game.media.imageFit === 'cover' ? 'cover-mode' : '';
+
+      return `
+        ${renderHeaderBar()}
+
+        <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Cột trái: Giới thiệu Ma Trận 3 Cấp Độ & Ảnh minh họa tự căn chỉnh vừa khung -->
+          <section class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-5">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/15 border border-cyan-400/40 text-cyan-300 text-xs font-bold mb-3">
+                ${icon('sparkles', 'w-3.5 h-3.5')}
+                <span>HỒ SƠ SAO HỌC TẬP HỌC KÌ I — TỰ ĐÁNH GIÁ 4 BƯỚC</span>
+              </div>
+
+              <h2 class="text-xl sm:text-3xl font-extrabold text-white leading-tight">
+                ${escapeHtml(game.title)}
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                ${escapeHtml(game.description)}
+              </p>
+
+              ${game.media.bannerUrl ? `
+                <div class="auto-fit-frame ${fitClass} rounded-2xl h-44 sm:h-52 mt-4 border border-cyan-400/30">
+                  <img src="${escapeHtml(game.media.bannerUrl)}" alt="Banner Hồ Sơ Sao HKI" />
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Tóm tắt 3 cấp độ sao -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${[1, 2, 3].map(lvl => {
+                const t = game.tiers[lvl];
+                return `
+                  <div class="rounded-2xl p-3.5 bg-gradient-to-b ${t.badgeBg} border ${t.borderColor}">
+                    <div class="text-lg mb-1">${t.starsEmoji}</div>
+                    <div class="font-bold text-xs sm:text-sm ${t.textColor}">${escapeHtml(t.title)}</div>
+                    <div class="text-[11px] text-slate-300 mt-1 line-clamp-3">${escapeHtml(t.condition)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Quy trình 4 bước trực quan -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80 text-[11px] sm:text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+                <span class="font-extrabold text-cyan-300">Bước 1:</span> Chọn môn học
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+                <span class="font-extrabold text-emerald-300">Bước 2:</span> Tự chọn 1, 2, 3 sao
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+                <span class="font-extrabold text-violet-300">Bước 3:</span> Chụp minh chứng
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+                <span class="font-extrabold text-amber-300">Bước 4:</span> Hoàn thành & lưu
+              </div>
+            </div>
+          </section>
+
+          <!-- Cột phải: Màn hình đăng nhập học sinh -->
+          <section class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-7 flex flex-col justify-center">
+            <div class="flex items-center gap-3 mb-5">
+              ${game.media.mascotUrl ? `
+                <div class="auto-fit-frame w-14 h-14 rounded-2xl border border-amber-400/40 shrink-0">
+                  <img src="${escapeHtml(game.media.mascotUrl)}" alt="Biểu tượng lớp" />
+                </div>
+              ` : `
+                <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
+                  ${icon('user', 'w-6 h-6')}
+                </div>
+              `}
+              <div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-white">Đăng Nhập Học Sinh</h3>
+                <p class="text-xs text-slate-400">Nhập đầy đủ thông tin để mở Hồ Sơ Sao cá nhân</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+              <div>
+                <label for="login-fullname" class="block text-xs sm:text-sm font-bold text-cyan-200 mb-1.5">
+                  Họ và tên học sinh <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="login-fullname"
+                  type="text"
+                  required
+                  value="${escapeHtml(state.student.fullName)}"
+                  placeholder="Ví dụ: Nguyễn Minh Anh"
+                  class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-sm placeholder-slate-500"
+                />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="login-classname" class="block text-xs sm:text-sm font-bold text-cyan-200 mb-1.5">
+                    Tên lớp <span class="text-rose-400">*</span>
+                  </label>
+                  <input
+                    id="login-classname"
+                    type="text"
+                    required
+                    value="${escapeHtml(state.student.className)}"
+                    placeholder="Ví dụ: 6A3"
+                    class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-sm placeholder-slate-500"
+                  />
+                </div>
+
+                <div>
+                  <label for="login-team" class="block text-xs sm:text-sm font-bold text-cyan-200 mb-1.5">
+                    Tổ (Ghi nhận vào Sheet)
+                  </label>
+                  <select
+                    id="login-team"
+                    class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-sm"
+                  >
+                    ${TEAMS_LIST.map(t => `
+                      <option value="${t}" ${state.student.team === t ? 'selected' : ''}>${t}</option>
+                    `).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:from-cyan-300 hover:to-indigo-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl glow-cyan flex items-center justify-center gap-2 transition cursor-pointer mt-2"
+              >
+                ${icon('play', 'w-5 h-5 fill-slate-950')}
+                <span>Bắt Đầu Gắn Sao Học Tập</span>
+              </button>
+            </form>
+          </section>
+        </main>
+      `;
+    }
+
+    function renderGamePlayView() {
+      const game = getActiveGame();
+      const step = state.session.step;
+      const selectedSub = DEFAULT_SUBJECTS.find(s => s.id === state.session.selectedSubjectId);
+      const selectedLvl = state.session.selectedStarLevel;
+      const totalPersonalStars = state.session.completedRecords.reduce((acc, r) => acc + r.starLevel, 0);
+
+      const stepsMeta = [
+        { num: 1, label: 'Bước 1: Chọn Môn' },
+        { num: 2, label: 'Bước 2: Chọn 1-3 Sao' },
+        { num: 3, label: 'Bước 3: Chụp Minh Chứng' },
+        { num: 4, label: 'Bước 4: Hoàn Thành' }
+      ];
+
+      return `
+        ${renderHeaderBar()}
+
+        <!-- Thanh thông tin học sinh & Tổng sao cá nhân -->
+        <section class="glass-panel rounded-2xl p-3.5 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 font-extrabold text-sm">
+              ${escapeHtml((state.student.fullName || 'H').charAt(0).toUpperCase())}
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm sm:text-base text-white">${escapeHtml(state.student.fullName || '')}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-cyan-300 text-xs font-bold border border-cyan-400/30">
+                  Lớp ${escapeHtml(state.student.className || '')}
+                </span>
+                ${state.student.team ? `
+                  <span class="px-2 py-0.5 rounded-lg bg-violet-500/20 text-violet-200 text-xs font-bold border border-violet-400/30">
+                    ${escapeHtml(state.student.team)}
+                  </span>
+                ` : ''}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Đã đánh giá: <strong class="text-emerald-300">${state.session.completedRecords.length}/10</strong> môn học
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="px-3.5 py-2 rounded-xl bg-amber-400/15 border border-amber-400/45 flex items-center gap-2">
+              ${icon('star', 'w-4 h-4 text-amber-300 fill-amber-300')}
+              <span class="text-xs text-amber-200">Tổng sao cá nhân:</span>
+              <span class="font-tech text-base sm:text-lg font-extrabold text-amber-300">${totalPersonalStars}</span>
+            </div>
+
+            <button
+              type="button"
+              onclick="switchToSummaryView()"
+              class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+            >
+              ${icon('award', 'w-4 h-4')}
+              <span>Hồ Sơ Sao Cá Nhân</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="logoutToLogin()"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-300 text-xs font-semibold cursor-pointer"
+            >
+              Đổi Học Sinh
+            </button>
+          </div>
+        </section>
+
+        <!-- Thanh tiến trình 4 bước tương tác -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-5">
+          ${stepsMeta.map(st => {
+            const isCurrent = step === st.num;
+            const isDone = step > st.num;
+            return `
+              <div class="rounded-2xl px-3 py-2.5 border text-xs sm:text-sm font-bold flex items-center gap-2 transition ${
+                isCurrent
+                  ? 'bg-gradient-to-r from-cyan-500/25 to-blue-600/25 border-cyan-400 text-white glow-cyan'
+                  : isDone
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : 'bg-slate-900/70 border-slate-800 text-slate-400'
+              }">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                  isCurrent
+                    ? 'bg-cyan-400 text-slate-950'
+                    : isDone
+                      ? 'bg-emerald-400 text-slate-950'
+                      : 'bg-slate-800 text-slate-400'
+                }">
+                  ${isDone ? '✓' : st.num}
+                </span>
+                <span class="truncate">${st.label}</span>
+              </div>
+            `;
+          }).join('')}
+        </nav>
+
+        <!-- Nội dung từng bước -->
+        <main class="flex-1">
+          ${step === 1 ? renderStep1SelectSubject() : ''}
+          ${step === 2 ? renderStep2SelectStarTier(game, selectedSub, selectedLvl) : ''}
+          ${step === 3 ? renderStep3CaptureEvidence(game, selectedSub, selectedLvl) : ''}
+          ${step === 4 ? renderStep4Complete(game, selectedSub, selectedLvl) : ''}
+        </main>
+      `;
+    }
+
+    function renderStep1SelectSubject() {
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">BƯỚC 1 / 4</span>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-white mt-0.5">
+                Chọn Môn Học Cần Gắn Sao HKI
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                Nhấp vào ô môn học bên dưới để bắt đầu tự xem xét mức độ sao đạt được.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
+            ${DEFAULT_SUBJECTS.map(sub => {
+              const doneRec = state.session.completedRecords.find(r => r.subjectId === sub.id);
+              return `
+                <button
+                  type="button"
+                  onclick="selectSubjectStep1('${sub.id}')"
+                  class="glass-card rounded-2xl p-4 text-left flex flex-col justify-between min-h-[118px] relative group cursor-pointer ${
+                    doneRec ? 'border-amber-400/60 bg-amber-500/10' : ''
+                  }"
+                >
+                  <div class="flex items-center justify-between w-full mb-2">
+                    <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 ${sub.color} group-hover:scale-110 transition">
+                      ${icon('book-open', 'w-5 h-5')}
+                    </div>
+                    ${doneRec ? `
+                      <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold">
+                        ${'⭐'.repeat(doneRec.starLevel)}
+                      </span>
+                    ` : `
+                      <span class="text-[11px] text-slate-400 group-hover:text-cyan-300 transition">Chọn →</span>
+                    `}
+                  </div>
+
+                  <div>
+                    <div class="font-bold text-sm sm:text-base text-white group-hover:text-cyan-200 transition">
+                      ${escapeHtml(sub.name)}
+                    </div>
+                    <div class="text-[11px] mt-0.5 ${doneRec ? 'text-emerald-300 font-semibold' : 'text-slate-400'}">
+                      ${doneRec ? `Đã đạt ${doneRec.starLevel} sao (Nhấp để xét lại)` : 'Chưa tự đánh giá'}
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep2SelectStarTier(game, selectedSub, selectedLvl) {
+      if (!selectedSub) return renderStep1SelectSubject();
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">BƯỚC 2 / 4 — MÔN: ${escapeHtml(selectedSub.name.toUpperCase())}</span>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-white mt-0.5">
+                Tự Xem Xét & Nhấp Chọn Mức Độ 1, 2 Hoặc 3 Sao
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                Đọc kỹ điều kiện đạt được ở từng cấp độ và nhấp vào thẻ sao tương ứng với kết quả của em.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onclick="state.session.step = 1; render();"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              ${icon('arrow-left', 'w-4 h-4')}
+              <span>Đổi Môn Khác</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            ${[1, 2, 3].map(lvl => {
+              const t = game.tiers[lvl];
+              const isSelected = selectedLvl === lvl;
+              return `
+                <button
+                  type="button"
+                  onclick="selectStarLevelStep2(${lvl})"
+                  class="rounded-3xl p-5 text-left border-2 transition-all flex flex-col justify-between cursor-pointer relative ${
+                    isSelected
+                      ? `bg-gradient-to-b ${t.badgeBg} border-cyan-300 shadow-2xl scale-[1.01] glow-cyan`
+                      : 'bg-slate-900/80 border-slate-700/80 hover:border-slate-500'
+                  }"
+                >
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <span class="text-2xl sm:text-3xl">${t.starsEmoji}</span>
+                      <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                        isSelected
+                          ? 'bg-cyan-400 text-slate-950'
+                          : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      }">
+                        ${isSelected ? '✓ Đang Chọn Mức Này' : `Mức ${lvl} Sao`}
+                      </span>
+                    </div>
+
+                    <h3 class="text-base sm:text-lg font-extrabold ${t.textColor} mb-1">
+                      ${escapeHtml(t.title)}
+                    </h3>
+                    <div class="text-xs italic text-slate-400 mb-3">
+                      Định mức: ${escapeHtml(t.frequency)}
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-slate-950/75 border border-slate-800 mb-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-1">Điều kiện đạt được:</div>
+                      <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">
+                        ${escapeHtml(t.condition)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="pt-2 border-t border-slate-800/90">
+                    <div class="text-[11px] font-bold text-amber-300/90">Ý nghĩa giáo dục:</div>
+                    <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">${escapeHtml(t.meaning)}</p>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+            <div class="text-xs sm:text-sm text-slate-300">
+              ${selectedLvl
+                ? `Em đã chọn: <strong class="text-amber-300">${game.tiers[selectedLvl].starsEmoji} ${escapeHtml(game.tiers[selectedLvl].title)}</strong>`
+                : 'Hãy nhấp vào 1 trong 3 thẻ sao ở trên để tiếp tục.'}
+            </div>
+
+            <button
+              type="button"
+              onclick="goToStep3Evidence()"
+              class="px-6 py-3 rounded-2xl ${
+                selectedLvl
+                  ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 glow-cyan'
+                  : 'bg-slate-800 text-slate-400 border border-slate-700'
+              } font-extrabold text-sm flex items-center gap-2 transition cursor-pointer"
+            >
+              <span>Tiếp Tục Sang Bước 3: Chụp Minh Chứng</span>
+              ${icon('arrow-right', 'w-4 h-4')}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep3CaptureEvidence(game, selectedSub, selectedLvl) {
+      if (!selectedSub || !selectedLvl) return renderStep1SelectSubject();
+      const tier = game.tiers[selectedLvl];
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-violet-300">
+                BƯỚC 3 / 4 — MÔN ${escapeHtml(selectedSub.name.toUpperCase())} (${tier.starsEmoji})
+              </span>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-white mt-0.5">
+                Chụp Ảnh Minh Chứng Học Tập
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                Chụp ảnh vở bài tập, bài kiểm tra hoặc phiếu cam kết mục tiêu. Ảnh tự động căn chỉnh vừa khung hình.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onclick="stopCameraStream(); state.session.step = 2; render();"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              ${icon('arrow-left', 'w-4 h-4')}
+              <span>Quay Lại Bước 2</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Khung chụp camera hoặc hiển thị ảnh minh chứng vừa khung -->
+            <div class="lg:col-span-7 space-y-3">
+              <div class="auto-fit-frame rounded-2xl h-64 sm:h-80 border-2 border-dashed ${
+                state.session.evidenceImage ? 'border-emerald-400/70' : 'border-cyan-400/40'
+              }">
+                ${state.camera.active ? `
+                  <video id="live-camera-video" autoplay playsinline muted class="w-full h-full object-contain bg-black"></video>
+                ` : state.session.evidenceImage ? `
+                  <img src="${state.session.evidenceImage}" alt="Ảnh minh chứng của học sinh" />
+                ` : `
+                  <div class="flex flex-col items-center justify-center text-center p-6 text-slate-400">
+                    <div class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center mb-3">
+                      ${icon('camera', 'w-7 h-7')}
+                    </div>
+                    <p class="text-sm font-bold text-slate-200">Chưa có ảnh minh chứng</p>
+                    <p class="text-xs text-slate-400 mt-1 max-w-xs">
+                      Bấm <strong>Mở Camera Chụp Trực Tiếp</strong> hoặc <strong>Chọn / Chụp Ảnh Từ Máy</strong> ở bên dưới.
+                    </p>
+                  </div>
+                `}
+              </div>
+
+              <!-- Các nút điều khiển camera & tải ảnh -->
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${state.camera.active ? `
+                  <button
+                    type="button"
+                    onclick="captureFromLiveVideo()"
+                    class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg cursor-pointer"
+                  >
+                    ${icon('camera', 'w-4 h-4')}
+                    <span>Chụp Ảnh Ngay</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="switchCameraFacing()"
+                    class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    ${icon('rotate-ccw', 'w-4 h-4')}
+                    <span>Đổi Camera Trước/Sau</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="stopCameraStream(); render();"
+                    class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold cursor-pointer"
+                  >
+                    Tắt Camera
+                  </button>
+                ` : `
+                  <button
+                    type="button"
+                    onclick="startLiveCamera()"
+                    class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-md cursor-pointer"
+                  >
+                    ${icon('camera', 'w-4 h-4')}
+                    <span>Mở Camera Chụp Trực Tiếp</span>
+                  </button>
+
+                  <label class="px-4 py-2.5 rounded-xl bg-violet-500/25 hover:bg-violet-500/35 border border-violet-400/50 text-violet-100 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
+                    ${icon('upload', 'w-4 h-4')}
+                    <span>Chọn / Chụp Ảnh Từ Máy</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onchange="handleEvidenceFileUpload(event)"
+                      class="hidden"
+                    />
+                  </label>
+
+                  ${state.session.evidenceImage ? `
+                    <button
+                      type="button"
+                      onclick="clearEvidenceImage()"
+                      class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      ${icon('trash-2', 'w-4 h-4')}
+                      <span>Xóa Ảnh</span>
+                    </button>
+                  ` : ''}
+                `}
+              </div>
+            </div>
+
+            <!-- Cột phải: Ghi chú minh chứng & Nút hoàn thành Bước 4 -->
+            <div class="lg:col-span-5 flex flex-col justify-between bg-slate-900/75 rounded-2xl p-4 sm:p-5 border border-slate-800">
+              <div class="space-y-4">
+                <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                  <div class="text-xs text-slate-400">Thông tin đánh giá đang chọn:</div>
+                  <div class="font-bold text-sm text-white mt-1">
+                    Môn ${escapeHtml(selectedSub.name)} — <span class="${tier.textColor}">${tier.starsEmoji} ${escapeHtml(tier.title)}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="evidence-note-input" class="block text-xs sm:text-sm font-bold text-cyan-200 mb-1.5">
+                    Mô tả ngắn về minh chứng của em
+                  </label>
+                  <textarea
+                    id="evidence-note-input"
+                    rows="4"
+                    oninput="updateEvidenceNote(this.value)"
+                    placeholder="Ví dụ: Em đã hoàn thành đủ 5 bài tập Toán trang 42 và được 9 điểm kiểm tra thường xuyên..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-xs sm:text-sm placeholder-slate-500"
+                  >${escapeHtml(state.session.evidenceNote)}</textarea>
+                </div>
+
+                <div class="text-xs ${game.requireEvidence ? 'text-amber-300' : 'text-slate-400'}">
+                  ${game.requireEvidence
+                    ? '* Giáo viên đang bật chế độ bắt buộc có ảnh chụp minh chứng.'
+                    : '* Ảnh minh chứng giúp giáo viên dễ dàng xác nhận sao cho em.'}
+                </div>
+              </div>
+
+              <div class="pt-5 mt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onclick="completeStep4Assessment()"
+                  class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl glow-gold flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  ${icon('check-circle', 'w-5 h-5')}
+                  <span>Bước 4: Hoàn Thành & Gửi Kết Quả</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep4Complete(game, selectedSub, selectedLvl) {
+      const lastRec = selectedSub
+        ? state.session.completedRecords.find(r => r.subjectId === selectedSub.id)
+        : state.session.completedRecords[state.session.completedRecords.length - 1];
+
+      if (!lastRec) return renderStep1SelectSubject();
+      const totalPersonalStars = state.session.completedRecords.reduce((acc, r) => acc + r.starLevel, 0);
+
+      let syncBadgeHtml = '';
+      if (lastRec.syncStatus === 'sending') {
+        syncBadgeHtml = `<span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-bold">⏳ Đang gửi dữ liệu lên Google Sheets ("kết quả")...</span>`;
+      } else if (lastRec.syncStatus === 'sent') {
+        syncBadgeHtml = `<span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold">✓ Đã lưu tự động vào Google Sheets ("kết quả")!</span>`;
+      } else {
+        syncBadgeHtml = `
+          <div class="flex items-center gap-2 flex-wrap justify-center">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold">
+              Chưa đồng bộ xong lên Google Sheets
+            </span>
+            <button
+              type="button"
+              onclick="retrySyncRecord('${lastRec.subjectId}')"
+              class="px-3 py-1 rounded-full bg-cyan-500 text-slate-950 text-xs font-extrabold cursor-pointer"
+            >
+              Gửi Lại Ngay
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 text-center max-w-3xl mx-auto">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-amber-300 to-yellow-500 text-slate-950 flex items-center justify-center mx-auto mb-4 shadow-2xl glow-gold animate-star-pop">
+            ${icon('trophy', 'w-10 h-10')}
+          </div>
+
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">BƯỚC 4 / 4 — HOÀN THÀNH XUẤT SẮC</span>
+          <h2 class="text-xl sm:text-3xl font-extrabold text-white mt-1">
+            Chúc Mừng ${escapeHtml(state.student.fullName || '')}!
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5">
+            Em đã ghi nhận <strong class="text-amber-300">${'⭐'.repeat(lastRec.starLevel)} (${lastRec.starLevel} sao)</strong> cho môn <strong class="text-cyan-300">${escapeHtml(lastRec.subjectName)}</strong>.
+          </p>
+
+          <div class="mt-3 flex justify-center">
+            ${syncBadgeHtml}
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+            <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800">
+              <div class="text-[11px] text-slate-400">Học sinh / Lớp</div>
+              <div class="font-bold text-sm text-white mt-0.5">${escapeHtml(state.student.fullName || '')} (${escapeHtml(state.student.className || '')})</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800">
+              <div class="text-[11px] text-slate-400">Tổng sao cá nhân HKI</div>
+              <div class="font-tech font-extrabold text-lg text-amber-300 mt-0.5">${totalPersonalStars} Sao</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800">
+              <div class="text-[11px] text-slate-400">Số môn đã hoàn thành</div>
+              <div class="font-tech font-extrabold text-lg text-cyan-300 mt-0.5">${state.session.completedRecords.length} / 10 Môn</div>
+            </div>
+          </div>
+
+          ${lastRec.evidenceImage ? `
+            <div class="mt-4 p-3 rounded-2xl bg-slate-900/70 border border-slate-800">
+              <div class="text-xs text-slate-400 mb-2">Ảnh minh chứng đã lưu:</div>
+              <div class="auto-fit-frame rounded-xl h-40 max-w-sm mx-auto border border-slate-700">
+                <img src="${lastRec.evidenceImage}" alt="Minh chứng đã hoàn thành" />
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onclick="evaluateAnotherSubject()"
+              class="px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg glow-cyan cursor-pointer"
+            >
+              ${icon('plus', 'w-4 h-4')}
+              <span>Đánh Giá Môn Học Tiếp Theo</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="switchToSummaryView()"
+              class="px-5 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
+            >
+              ${icon('award', 'w-4 h-4')}
+              <span>Xem Hồ Sơ Sao Cá Nhân</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSummaryView() {
+      const totalPersonalStars = state.session.completedRecords.reduce((acc, r) => acc + r.starLevel, 0);
+
+      return `
+        ${renderHeaderBar()}
+
+        <main class="flex-1 space-y-5">
+          <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-white flex items-center gap-2">
+                ${icon('award', 'w-6 h-6 text-amber-300')}
+                <span>Tổng Hợp Hồ Sơ Sao Cá Nhân HKI</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                Học sinh: <strong class="text-cyan-300">${escapeHtml(state.student.fullName || '')}</strong> — Lớp <strong>${escapeHtml(state.student.className || '')}</strong>${state.student.team ? ` (${escapeHtml(state.student.team)})` : ''}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <button
+                type="button"
+                onclick="retrySyncAllRecords()"
+                class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                ${icon('cloud-upload', 'w-4 h-4')}
+                <span>Đồng Bộ Lại Google Sheets</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="downloadResultsCSV()"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                ${icon('download', 'w-4 h-4')}
+                <span>Tải CSV (Cột A → G)</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="window.print()"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                ${icon('printer', 'w-4 h-4')}
+                <span>In Phiếu</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="state.view = 'game'; evaluateAnotherSubject();"
+                class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                ${icon('arrow-left', 'w-4 h-4')}
+                <span>Tiếp Tục Gắn Sao</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                ${icon('star', 'w-5 h-5 text-amber-300')}
+                <span>Chi Tiết Sao Cá Nhân (${totalPersonalStars} Sao — ${state.session.completedRecords.length}/10 Môn)</span>
+              </h3>
+            </div>
+
+            ${state.session.completedRecords.length === 0 ? `
+              <div class="p-8 text-center rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-400 text-sm">
+                Em chưa hoàn thành đánh giá môn học nào. Hãy bấm <strong>Tiếp Tục Gắn Sao</strong> để bắt đầu!
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${state.session.completedRecords.map(rec => `
+                  <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${rec.evidenceImage ? `
+                        <div class="auto-fit-frame w-14 h-14 rounded-xl border border-slate-700 shrink-0">
+                          <img src="${rec.evidenceImage}" alt="${escapeHtml(rec.subjectName)}" />
+                        </div>
+                      ` : `
+                        <div class="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-cyan-300 shrink-0">
+                          ${icon('book-open', 'w-6 h-6')}
+                        </div>
+                      `}
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-bold text-sm text-white">${escapeHtml(rec.subjectName)}</span>
+                          <span class="text-xs font-extrabold text-amber-300">${'⭐'.repeat(rec.starLevel)} (${rec.starLevel} sao)</span>
+                        </div>
+                        <div class="text-xs text-slate-300 truncate">${escapeHtml(rec.tierTitle)}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">
+                          ${escapeHtml(rec.timestamp)} •
+                          <span class="${rec.syncStatus === 'sent' ? 'text-emerald-300' : 'text-amber-300'}">
+                            ${rec.syncStatus === 'sent' ? 'Đã lưu Google Sheets' : 'Chưa gửi'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0 no-print">
+                      <button
+                        type="button"
+                        onclick="state.view = 'game'; selectSubjectStep1('${rec.subjectId}');"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 text-xs font-bold cursor-pointer"
+                      >
+                        Sửa
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </main>
+      `;
+    }
+
+    function renderTeacherAdminView() {
+      if (!state.draftGame) {
+        state.draftGame = normalizeGameConfig(getActiveGame());
+      }
+      const d = state.draftGame;
+      const tab = state.teacherTab;
+
+      const tabs = [
+        { id: 'editor', label: '1. Thiết Lập & Ảnh/Âm Thanh', iconName: 'edit' },
+        { id: 'library', label: `2. Thư Viện Game (${state.library.length})`, iconName: 'library' },
+        { id: 'sheets', label: '3. Google Sheets (kết quả)', iconName: 'cloud-upload' },
+        { id: 'export', label: '4. Xuất File HTML Học Sinh', iconName: 'file-down' }
+      ];
+
+      return `
+        ${renderHeaderBar()}
+
+        <main class="flex-1 space-y-4">
+          <!-- Thanh điều hướng 4 tab của Giáo Viên Quản Trị -->
+          <div class="glass-panel rounded-2xl p-2 grid grid-cols-2 lg:grid-cols-4 gap-2">
+            ${tabs.map(t => `
+              <button
+                type="button"
+                onclick="setTeacherTab('${t.id}')"
+                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+                  tab === t.id
+                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-lg'
+                    : 'bg-slate-900/70 hover:bg-slate-800 text-slate-300'
+                }"
+              >
+                ${icon(t.iconName, 'w-4 h-4')}
+                <span class="truncate">${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          ${tab === 'editor' ? renderTeacherEditorTab(d) : ''}
+          ${tab === 'library' ? renderTeacherLibraryTab() : ''}
+          ${tab === 'sheets' ? renderTeacherSheetsTab(d) : ''}
+          ${tab === 'export' ? renderTeacherExportTab() : ''}
+        </main>
+      `;
+    }
+
+    function renderTeacherEditorTab(d) {
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white">Tùy Chỉnh Nội Dung, Ảnh & Âm Thanh Game</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Ảnh đưa vào từ bên ngoài sẽ tự động căn chỉnh vừa khung trên cả điện thoại và máy tính.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="saveDraftToLibrary(true)"
+                class="px-3.5 py-2 rounded-xl bg-violet-500/25 hover:bg-violet-500/35 border border-violet-400/50 text-violet-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                ${icon('copy', 'w-4 h-4')}
+                <span>Lưu Thành Bản Mới</span>
+              </button>
+              <button
+                type="button"
+                onclick="saveDraftToLibrary(false)"
+                class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-md cursor-pointer"
+              >
+                ${icon('save', 'w-4 h-4')}
+                <span>Lưu Vào Thư Viện</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Thông tin chung -->
+            <div class="space-y-4 bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+              <h3 class="text-sm font-extrabold text-cyan-300">Thông Tin Chung</h3>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Tên bộ Hồ Sơ Sao</label>
+                <input id="cfg-title" type="text" value="${escapeHtml(d.title)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">Lớp mặc định</label>
+                  <input id="cfg-class" type="text" value="${escapeHtml(d.defaultClass)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">Chế độ căn chỉnh ảnh ngoài</label>
+                  <select id="cfg-image-fit" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
+                    <option value="contain" ${d.media.imageFit === 'contain' ? 'selected' : ''}>Tự thu vừa khung (Contain - Đủ ảnh)</option>
+                    <option value="cover" ${d.media.imageFit === 'cover' ? 'selected' : ''}>Phủ đầy khung (Cover)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Hướng dẫn hiển thị cho học sinh</label>
+                <textarea id="cfg-desc" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm">${escapeHtml(d.description)}</textarea>
+              </div>
+
+              <label class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-200 cursor-pointer pt-1">
+                <input id="cfg-require-evidence" type="checkbox" ${d.requireEvidence ? 'checked' : ''} class="w-4 h-4 accent-cyan-400" />
+                <span>Bắt buộc học sinh chụp/tải ảnh minh chứng ở Bước 3</span>
+              </label>
+            </div>
+
+            <!-- Đưa ảnh & âm thanh từ bên ngoài vào -->
+            <div class="space-y-4 bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+              <h3 class="text-sm font-extrabold text-amber-300">Chèn Ảnh & Âm Thanh Từ Bên Ngoài</h3>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">URL Ảnh Bìa / Banner (Tự căn chỉnh vừa khung)</label>
+                <input id="cfg-banner-url" type="url" value="${escapeHtml(d.media.bannerUrl)}" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">URL Ảnh Biểu Tượng / Huy Hiệu Phụ</label>
+                <input id="cfg-mascot-url" type="url" value="${escapeHtml(d.media.mascotUrl)}" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">URL Nhạc Nền (.mp3 / .ogg)</label>
+                <input id="cfg-bgm-url" type="url" value="${escapeHtml(d.media.bgmUrl)}" placeholder="https://.../nhac-nen.mp3" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">URL Âm Thanh Chọn Bước</label>
+                  <input id="cfg-sfx-select" type="url" value="${escapeHtml(d.media.correctSfxUrl)}" placeholder="Để trống dùng âm chuẩn" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">URL Âm Thanh Hoàn Thành</label>
+                  <input id="cfg-sfx-win" type="url" value="${escapeHtml(d.media.winSfxUrl)}" placeholder="Để trống dùng âm chuẩn" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tùy chỉnh Ma trận 3 cấp độ sao -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-extrabold text-emerald-300">Tùy Chỉnh Tiêu Chí Ma Trận 3 Cấp Độ Sao</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${[1, 2, 3].map(lvl => {
+                const t = d.tiers[lvl];
+                return `
+                  <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+                    <div class="font-bold text-sm ${t.textColor}">${t.starsEmoji} Cấp Độ ${lvl} Sao</div>
+                    <div>
+                      <label class="block text-[11px] text-slate-400">Tên loại sao</label>
+                      <input id="cfg-tier-${lvl}-title" type="text" value="${escapeHtml(t.title)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-slate-400">Định mức ghi nhận</label>
+                      <input id="cfg-tier-${lvl}-freq" type="text" value="${escapeHtml(t.frequency)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-slate-400">Điều kiện đạt được</label>
+                      <textarea id="cfg-tier-${lvl}-cond" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs">${escapeHtml(t.condition)}</textarea>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-slate-400">Ý nghĩa giáo dục</label>
+                      <textarea id="cfg-tier-${lvl}-mean" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs">${escapeHtml(t.meaning)}</textarea>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeacherLibraryTab() {
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white">Thư Viện Game Đã Lưu</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Lưu trữ các bộ Hồ Sơ Sao giáo viên đã thiết kế để sử dụng lại cho các tuần hoặc các lớp khác nhau.</p>
+            </div>
+            <button
+              type="button"
+              onclick="createNewBlankGameInDraft()"
+              class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+            >
+              ${icon('plus', 'w-4 h-4')}
+              <span>Tạo Bộ Game Mới</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.library.map(item => {
+              const isActive = item.id === state.activeGameId;
+              return `
+                <div class="p-4 rounded-2xl border ${
+                  isActive ? 'bg-cyan-500/10 border-cyan-400/60' : 'bg-slate-900/75 border-slate-800'
+                } flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        isActive ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+                      }">
+                        ${isActive ? '✓ Đang Kích Hoạt' : `Lớp ${escapeHtml(item.defaultClass || '6A3')}`}
+                      </span>
+                      <span class="text-[11px] text-slate-400">Ngày tạo: ${escapeHtml(item.createdAt || '')}</span>
+                    </div>
+                    <h3 class="font-bold text-base text-white">${escapeHtml(item.title)}</h3>
+                    <p class="text-xs text-slate-300 mt-1 line-clamp-2">${escapeHtml(item.description)}</p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800">
+                    <button
+                      type="button"
+                      onclick="selectGameFromLibrary('${item.id}', false)"
+                      class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-bold cursor-pointer"
+                    >
+                      Chọn Dùng
+                    </button>
+                    <button
+                      type="button"
+                      onclick="selectGameFromLibrary('${item.id}', true)"
+                      class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 text-xs font-bold cursor-pointer"
+                    >
+                      Chỉnh Sửa
+                    </button>
+                    <button
+                      type="button"
+                      onclick="exportStandaloneStudentHTML('${item.id}')"
+                      class="px-3 py-1.5 rounded-xl bg-violet-500/25 hover:bg-violet-500/35 border border-violet-400/40 text-violet-200 text-xs font-bold cursor-pointer"
+                    >
+                      Xuất HTML Học Sinh
+                    </button>
+                    <button
+                      type="button"
+                      onclick="deleteGameFromLibrary('${item.id}')"
+                      class="p-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 ml-auto cursor-pointer"
+                      title="Xóa khỏi thư viện"
+                    >
+                      ${icon('trash-2', 'w-4 h-4')}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeacherSheetsTab(d) {
+      const gs = d.googleSheets || DEFAULT_GOOGLE_SHEETS_CONFIG;
+      const scriptCode = buildCleanAppsScript(gs);
+
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-emerald-300 flex items-center gap-2">
+                ${icon('cloud-upload', 'w-5 h-5')}
+                <span>Kết Nối Tự Động Google Sheets ("${escapeHtml(gs.sheetName)}")</span>
+              </h2>
+              <p class="text-xs text-slate-300 mt-0.5">
+                Tự động ghi 7 cột <strong>A → G</strong>: <em>Họ và tên học sinh | Tên lớp | Tổ thi đua | Môn | Tổng sao cá nhân | Minh chứng | Thời gian</em>.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="testGoogleSheetsConnection()"
+                class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-md cursor-pointer"
+              >
+                ${icon('check-circle', 'w-4 h-4')}
+                <span>Lưu & Gửi Thử Tới Sheet</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Cấu hình URL & ID -->
+            <div class="lg:col-span-5 space-y-4 bg-slate-900/75 p-4 rounded-2xl border border-slate-800">
+              <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-200">
+                ✓ Đã tích hợp sẵn URL Web App Google Apps Script của Thầy/Cô vào hệ thống.
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Google Sheet ID</label>
+                <input id="gs-sheet-id" type="text" value="${escapeHtml(gs.sheetId)}" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-cyan-300 text-xs font-mono" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Tên trang tính (Sheet Name)</label>
+                <input id="gs-sheet-name" type="text" value="${escapeHtml(gs.sheetName)}" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">URL Web App Google Apps Script (/exec)</label>
+                <input id="gs-webapp-url" type="url" value="${escapeHtml(gs.webAppUrl)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-emerald-500/50 text-white text-xs" />
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 space-y-1">
+                <div class="font-bold text-amber-300">Thứ tự cột tự động ghi từ A → G:</div>
+                <div>• <strong>Cột A:</strong> Họ và tên học sinh</div>
+                <div>• <strong>Cột B:</strong> Tên lớp</div>
+                <div>• <strong>Cột C:</strong> Tổ thi đua</div>
+                <div>• <strong>Cột D:</strong> Môn</div>
+                <div>• <strong>Cột E:</strong> Tổng sao cá nhân</div>
+                <div>• <strong>Cột F:</strong> Minh chứng (Link ảnh Drive + ghi chú)</div>
+                <div>• <strong>Cột G:</strong> Thời gian</div>
+              </div>
+            </div>
+
+            <!-- Mã Google Apps Script dự phòng -->
+            <div class="lg:col-span-7 space-y-3 bg-slate-900/75 p-4 rounded-2xl border border-slate-800">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-bold text-cyan-300">Mã Google Apps Script Đồng Bộ (Ma.gs)</span>
+                <button
+                  type="button"
+                  onclick="copyAppsScriptFromBox()"
+                  class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                >
+                  ${icon('copy', 'w-3.5 h-3.5')}
+                  <span>Sao Chép Mã Script</span>
+                </button>
+              </div>
+
+              <textarea
+                id="apps-script-code-box"
+                readonly
+                rows="15"
+                class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-emerald-300 font-mono text-[11px] leading-relaxed"
+              >${escapeHtml(scriptCode)}</textarea>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeacherExportTab() {
+      return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-800 pb-4">
+            <h2 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+              ${icon('file-down', 'w-5 h-5 text-cyan-300')}
+              <span>Xuất File HTML Độc Lập Dành Riêng Cho Học Sinh</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Mỗi file HTML xuất ra chỉ chứa giao diện dành cho học sinh (ẩn trang quản trị của giáo viên), đã tích hợp sẵn đường dẫn gửi dữ liệu tự động về Google Sheets của Thầy/Cô và chạy mượt trên mọi điện thoại, máy tính.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.library.map(item => `
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
+                      ✓ Đã gắn kết nối Google Sheets
+                    </span>
+                    <span class="text-xs text-slate-400">Lớp ${escapeHtml(item.defaultClass || '6A3')}</span>
+                  </div>
+                  <h3 class="font-bold text-base text-white">${escapeHtml(item.title)}</h3>
+                  <p class="text-xs text-slate-400 mt-1">${escapeHtml(item.description)}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="exportStandaloneStudentHTML('${item.id}')"
+                  class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                >
+                  ${icon('download', 'w-4 h-4')}
+                  <span>Tải File HTML Cho Học Sinh Chơi Riêng</span>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 13. HÀM RENDER CHÍNH & GẮN HÀM LÊN PHẠM VI TOÀN CỤC (WINDOW)
+     * ============================================================================
+     */
+    function render() {
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+
+      if (state.view === 'teacher' && !state.isStudentStandalone) {
+        appEl.innerHTML = renderTeacherAdminView();
+      } else if (state.view === 'game') {
+        appEl.innerHTML = renderGamePlayView();
+      } else if (state.view === 'summary') {
+        appEl.innerHTML = renderSummaryView();
+      } else {
+        appEl.innerHTML = renderLoginView();
+      }
+    }
+
+    Object.assign(window, {
+      render,
+      toggleSound,
+      showToast,
+      openModal,
+      closeModal,
+      openMatrixGuideModal,
+      startLiveCamera,
+      switchCameraFacing,
+      captureFromLiveVideo,
+      handleEvidenceFileUpload,
+      clearEvidenceImage,
+      stopCameraStream,
+      copyAppsScriptFromBox,
+      retrySyncRecord,
+      retrySyncAllRecords,
+      openQuickSheetsSetup,
+      saveQuickSheetsUrl,
+      downloadResultsCSV,
+      handleStudentLogin,
+      selectSubjectStep1,
+      selectStarLevelStep2,
+      goToStep3Evidence,
+      updateEvidenceNote,
+      completeStep4Assessment,
+      evaluateAnotherSubject,
+      switchToSummaryView,
+      logoutToLogin,
+      enterTeacherAdmin,
+      exitTeacherAdmin,
+      setTeacherTab,
+      saveDraftToLibrary,
+      createNewBlankGameInDraft,
+      selectGameFromLibrary,
+      deleteGameFromLibrary,
+      testGoogleSheetsConnection,
+      exportStandaloneStudentHTML
+    });
+
+    // Khởi chạy ứng dụng ngay khi tải trang
+    render();
+  </script>
+</body>
+</html>
